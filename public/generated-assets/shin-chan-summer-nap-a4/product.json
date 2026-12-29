@@ -1,0 +1,90 @@
+{
+  "slug": "shin-chan-summer-nap-a4",
+  "source_poster": "automation/poster_inbox/38ee18c486927f7809a7aee118dbf85f.jpg",
+  "analysis": {
+    "poster_path": "automation/poster_inbox/38ee18c486927f7809a7aee118dbf85f.jpg",
+    "dimensions": "736x1638",
+    "title": "Shin-chan Summer Nap A4 Framed Poster",
+    "slug": "shin-chan-summer-nap-a4",
+    "sku": "HG-SC-001",
+    "detected_category": "anime",
+    "theme": "Cozy nostalgic anime illustration of Shin-chan napping on a tatami mat with Shiro, retro CRT TV, mint standing fan, watermelon slice, and warm summer garden sunlight",
+    "color_palette": "Leaf green, warm tatami gold, sunlit cream, crimson red, sunflower yellow, matte black frame",
+    "target_audience": "Anime & nostalgia fans, college/hostel room decorators, cozy desk & bedroom aesthetics",
+    "format": "A4 Framed Poster"
+  },
+  "mockups": [
+    {
+      "file": "mockup-01.jpg",
+      "template_id": "shelf",
+      "frame": "Matte Black",
+      "source": "ai-lifestyle",
+      "url": "/generated-assets/shin-chan-summer-nap-a4/mockups/mockup-01.jpg",
+      "scene": "Walnut floating shelf vignette with ceramic vase, pothos, and matte-black A4 frame",
+      "alt": "Shin-chan Summer Nap A4 matte-black framed poster on a walnut floating shelf",
+      "frame_visible": true
+    },
+    {
+      "file": "mockup-02.jpg",
+      "template_id": "gallery-ivory",
+      "frame": "Matte Black",
+      "source": "studio-gallery",
+      "url": "/generated-assets/shin-chan-summer-nap-a4/mockups/mockup-02.jpg",
+      "scene": "Warm ivory minimalist studio wall with matte-black A4 frame",
+      "alt": "Shin-chan Summer Nap A4 matte-black framed poster on a warm ivory gallery wall",
+      "frame_visible": true
+    },
+    {
+      "file": "mockup-03.jpg",
+      "template_id": "gallery-charcoal",
+      "frame": "Matte Black",
+      "source": "studio-gallery",
+      "url": "/generated-assets/shin-chan-summer-nap-a4/mockups/mockup-03.jpg",
+      "scene": "Moody charcoal spotlight gallery wall with matte-black A4 frame",
+      "alt": "Shin-chan Summer Nap A4 matte-black framed poster on a charcoal spotlight gallery wall",
+      "frame_visible": true
+    },
+    {
+      "file": "mockup-04.jpg",
+      "template_id": "bedroom",
+      "frame": "Matte Black",
+      "source": "ai-lifestyle",
+      "url": "/generated-assets/shin-chan-summer-nap-a4/mockups/mockup-04.jpg",
+      "scene": "Minimalist bedroom wall above oak headboard with golden sunlight and matte-black A4 frame",
+      "alt": "Shin-chan Summer Nap A4 matte-black framed poster above a sunlit oak headboard",
+      "frame_visible": true
+    }
+  ],
+  "mockup_pool_size": 9,
+  "frame_policy": "Matte Black only",
+  "mockup_selection": "random-4-from-collection",
+  "thumbnail": "/generated-assets/shin-chan-summer-nap-a4/thumbnails/thumb-main.jpg",
+  "qc": {
+    "passed": true,
+    "score": 99,
+    "issues": [],
+    "notes": "All 4 random Matte Black mockups visually inspected (shelf, gallery-ivory, gallery-charcoal, bedroom). Framing with VerticalBias=0.72 keeps CRT TV, fan, garden door, Shin-chan, Shiro, tatami mat, and watermelon dead-center. Zero seams."
+  },
+  "seo": {
+    "title": "Shin-chan Summer Nap A4 Framed Poster",
+    "slug": "shin-chan-summer-nap-a4",
+    "shortDescription": "Pure summer afternoon nostalgia — Shin-chan and Shiro napping on a sunlit tatami mat, printed on 300 GSM matte paper inside a matte-black A4 frame.",
+    "description": "Bring warm childhood summer vibes straight to your room with the Shin-chan Summer Nap A4 Framed Poster by Hangify. Featuring Shin-chan and Shiro snoozing beside a retro CRT TV, mint standing fan, watermelon slice, and dappled garden light. Printed on heavyweight 300 GSM archival matte paper behind shatterproof acrylic glazing inside a ready-to-hang matte-black A4 frame (21 x 29.7 cm).",
+    "category": "anime",
+    "tags": [
+      "shin-chan",
+      "shiro",
+      "anime poster",
+      "nostalgia wall art",
+      "cozy bedroom decor",
+      "a4 framed poster",
+      "summer aesthetic"
+    ],
+    "seoTitle": "Shin-chan Summer Nap A4 Framed Poster | Hangify",
+    "seoDescription": "Shop the Shin-chan Summer Nap A4 matte-black framed poster on 300 GSM archival matte paper. Free delivery above Rs 799.",
+    "price": 549,
+    "mrp": 799
+  },
+  "status": "Draft",
+  "generatedAt": "2026-12-29T18:14:52.703Z"
+}
