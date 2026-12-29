@@ -514,13 +514,10 @@ async function handleShippingInfo(c) {
         {
           id: 'hangify-standard',
           name: freeShipping ? 'Free Standard Delivery' : 'Standard Delivery',
-          description: freeShipping
-            ? 'Delivered in 3–5 business days · Free above ₹799'
-            : 'Delivered in 3–5 business days · Free above ₹799',
+          description: 'Delivered in 3–5 business days · Free above ₹799',
           serviceable,
           shipping_fee: serviceable ? shippingFeePaise : 0,
           cod: serviceable,
-          cod_serviceable: serviceable,
           cod_fee: serviceable ? codFeePaise : 0,
         },
       ],
@@ -528,6 +525,7 @@ async function handleShippingInfo(c) {
   });
 
   const respPayload = { addresses };
+  console.log('[MAGIC SHIPPING]', c.req.method, c.req.path, 'raw=', rawText.slice(0, 400), 'resp=', JSON.stringify(respPayload));
 
   // Save lightweight non-PII diagnostic trace
   try {
