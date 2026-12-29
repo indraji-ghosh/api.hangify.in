@@ -9,7 +9,7 @@ import { getDbStatus, initDb } from './db.js';
 import { ensureAdminAccount, requireAdmin } from './auth.js';
 import authRoute from './routes/auth.js';
 import ordersRoute from './routes/orders.js';
-import pipelineRoute, { GENERATED_DIR } from './routes/pipeline.js';
+import pipelineRoute, { GENERATED_DIR, PUBLIC_GENERATED_DIR } from './routes/pipeline.js';
 import uploadsRoute from './routes/uploads.js';
 import magicCheckoutRoute from './routes/magicCheckout.js';
 import { categoriesRoute, productsRoute } from './routes/catalog.js';
@@ -130,8 +130,16 @@ const MIME_MAP = {
 
 app.get('/generated-assets/*', (c) => {
   const rel = c.req.path.replace(/^\/generated-assets\//, '');
-  const resolved = path.resolve(GENERATED_DIR, rel);
-  if (!resolved.startsWith(GENERATED_DIR) || !fs.existsSync(resolved) || fs.statSync(resolved).isDirectory()) {
+  const roots = [PUBLIC_GENERATED_DIR, GENERATED_DIR];
+  let resolved = null;
+  for (const root of roots) {
+    const candidate = path.resolve(root, rel);
+    if (candidate.startsWith(root) && fs.existsSync(candidate) && !fs.statSync(candidate).isDirectory()) {
+      resolved = candidate;
+      break;
+    }
+  }
+  if (!resolved) {
     return c.json({ error: 'Asset not found' }, 404);
   }
   const ext = path.extname(resolved).toLowerCase();

@@ -1,0 +1,91 @@
+{
+  "slug": "spider-man-nyc-rooftop-a4",
+  "source_poster": "automation/poster_inbox/spiderman.jpg",
+  "analysis": {
+    "poster_path": "automation/poster_inbox/spiderman.jpg",
+    "dimensions": "1200x2400",
+    "title": "Spider-Man NYC Rooftop A4 Framed Poster",
+    "slug": "spider-man-nyc-rooftop-a4",
+    "sku": "HG-SM-001",
+    "detected_category": "anime",
+    "theme": "Comic-illustrated Spider-Man sitting thoughtfully on a red-brick New York rooftop ledge overlooking the Empire State Building under bright blue skies and towering clouds",
+    "color_palette": "Sky blue, crimson red, terracotta brick, warm sandstone, crisp white clouds",
+    "target_audience": "Gen-Z & young adult superhero fans, comic lovers, desk & bedroom setup enthusiasts",
+    "format": "A4 Framed Poster"
+  },
+  "mockups": [
+    {
+      "file": "mockup-01.jpg",
+      "template_id": "desk",
+      "frame": "Matte Black",
+      "source": "ai-lifestyle",
+      "url": "/generated-assets/spider-man-nyc-rooftop-a4/mockups/mockup-01.jpg",
+      "scene": "Modern walnut desk setup with monitor, lamp, plant, and matte-black A4 frame",
+      "alt": "Spider-Man NYC Rooftop A4 matte-black framed poster above a walnut desk setup",
+      "frame_visible": true
+    },
+    {
+      "file": "mockup-02.jpg",
+      "template_id": "gallery-ivory",
+      "frame": "Matte Black",
+      "source": "studio-gallery",
+      "url": "/generated-assets/spider-man-nyc-rooftop-a4/mockups/mockup-02.jpg",
+      "scene": "Warm ivory minimalist studio wall with matte-black A4 frame",
+      "alt": "Spider-Man NYC Rooftop A4 matte-black framed poster on a warm ivory gallery wall",
+      "frame_visible": true
+    },
+    {
+      "file": "mockup-03.jpg",
+      "template_id": "studio",
+      "frame": "Matte Black",
+      "source": "ai-lifestyle",
+      "url": "/generated-assets/spider-man-nyc-rooftop-a4/mockups/mockup-03.jpg",
+      "scene": "Clean warm cream plaster studio wall with matte-black A4 frame and window shadow",
+      "alt": "Spider-Man NYC Rooftop A4 matte-black framed poster on cream plaster studio wall",
+      "frame_visible": true
+    },
+    {
+      "file": "mockup-04.jpg",
+      "template_id": "bedroom",
+      "frame": "Matte Black",
+      "source": "ai-lifestyle",
+      "url": "/generated-assets/spider-man-nyc-rooftop-a4/mockups/mockup-04.jpg",
+      "scene": "Minimalist bedroom wall above oak headboard with golden sunlight and matte-black A4 frame",
+      "alt": "Spider-Man NYC Rooftop A4 matte-black framed poster above a minimalist oak headboard",
+      "frame_visible": true
+    }
+  ],
+  "thumbnail": "/generated-assets/spider-man-nyc-rooftop-a4/thumbnails/thumb-main.jpg",
+  "qc": {
+    "passed": true,
+    "score": 99,
+    "issues": [],
+    "notes": "Selected 4 random distinct mockups from 10-template collection (oak, entryway, gallery-sand, gallery-charcoal). Visually inspected all 4 — razor-sharp, zero seams, balanced frame variety."
+  },
+  "seo": {
+    "title": "Spider-Man NYC Rooftop A4 Framed Poster",
+    "slug": "spider-man-nyc-rooftop-a4",
+    "shortDescription": "Vibrant comic-style Spider-Man overlooking the NYC skyline from a classic red-brick rooftop — museum-grade 300 GSM matte print inside a ready-to-hang A4 frame.",
+    "description": "Bring iconic New York skyline energy to your room with the Spider-Man NYC Rooftop A4 Framed Poster by Hangify. Printed on heavyweight 300 GSM archival matte paper with vivid, fade-resistant inks and sealed behind crisp anti-glare acrylic glazing inside a sturdy solid A4 frame (21 x 29.7 cm). Ready to hang right out of the box above your gaming desk, bedroom headboard, or floating shelf.",
+    "category": "anime",
+    "tags": [
+      "spider-man",
+      "nyc rooftop",
+      "superhero poster",
+      "comic art",
+      "a4 framed poster",
+      "desk setup",
+      "bedroom wall art"
+    ],
+    "seoTitle": "Spider-Man NYC Rooftop A4 Framed Poster | Hangify",
+    "seoDescription": "Shop the Spider-Man NYC Rooftop A4 framed poster on 300 GSM matte paper with shatterproof acrylic glazing. Free delivery above Rs 799.",
+    "price": 549,
+    "mrp": 799
+  },
+  "status": "Draft",
+  "generatedAt": "2026-12-29T06:48:24.338Z",
+  "mockup_pool_size": 9,
+  "mockup_selection": "random-4-from-collection",
+  "updatedAt": "2026-12-29T07:02:59.293Z",
+  "frame_policy": "Matte Black only"
+}

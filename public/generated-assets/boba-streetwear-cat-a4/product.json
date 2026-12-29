@@ -1,0 +1,92 @@
+{
+  "slug": "boba-streetwear-cat-a4",
+  "source_poster": "automation/poster_inbox/meow.jpg",
+  "analysis": {
+    "poster_path": "automation/poster_inbox/meow.jpg",
+    "dimensions": "494x878",
+    "title": "Boba Streetwear Cat A4 Framed Poster",
+    "slug": "boba-streetwear-cat-a4",
+    "sku": "HG-CAT-001",
+    "detected_category": "motivation",
+    "theme": "Chill ginger cat wearing retro white oval sunglasses, sky-blue streetwear hoodie with silver chain, and baggy jeans sipping iced boba tea against a bright blue sky",
+    "color_palette": "Sky blue, warm ginger orange, crisp cloud white, washed denim, matte black frame",
+    "target_audience": "Gen-Z & college room decorators, cat lovers, desk setup & streetwear aesthetic fans",
+    "format": "A4 Framed Poster"
+  },
+  "mockups": [
+    {
+      "file": "mockup-01.jpg",
+      "template_id": "desk",
+      "frame": "Matte Black",
+      "source": "ai-lifestyle",
+      "url": "/generated-assets/boba-streetwear-cat-a4/mockups/mockup-01.jpg",
+      "scene": "Modern walnut desk setup with monitor, lamp, plant, and matte-black A4 frame",
+      "alt": "Boba Streetwear Cat A4 matte-black framed poster above a walnut desk setup",
+      "frame_visible": true
+    },
+    {
+      "file": "mockup-02.jpg",
+      "template_id": "gallery-sage",
+      "frame": "Matte Black",
+      "source": "studio-gallery",
+      "url": "/generated-assets/boba-streetwear-cat-a4/mockups/mockup-02.jpg",
+      "scene": "Calm sage-green studio wall with diagonal natural light and matte-black A4 frame",
+      "alt": "Boba Streetwear Cat A4 matte-black framed poster on a sage-green gallery wall",
+      "frame_visible": true
+    },
+    {
+      "file": "mockup-03.jpg",
+      "template_id": "gallery-ivory",
+      "frame": "Matte Black",
+      "source": "studio-gallery",
+      "url": "/generated-assets/boba-streetwear-cat-a4/mockups/mockup-03.jpg",
+      "scene": "Warm ivory minimalist studio wall with matte-black A4 frame",
+      "alt": "Boba Streetwear Cat A4 matte-black framed poster on a warm ivory gallery wall",
+      "frame_visible": true
+    },
+    {
+      "file": "mockup-04.jpg",
+      "template_id": "shelf",
+      "frame": "Matte Black",
+      "source": "ai-lifestyle",
+      "url": "/generated-assets/boba-streetwear-cat-a4/mockups/mockup-04.jpg",
+      "scene": "Walnut floating shelf vignette with ceramic vase, pothos, and matte-black A4 frame",
+      "alt": "Boba Streetwear Cat A4 matte-black framed poster styled on a walnut floating shelf",
+      "frame_visible": true
+    }
+  ],
+  "mockup_pool_size": 9,
+  "frame_policy": "Matte Black only",
+  "mockup_selection": "random-4-from-collection",
+  "thumbnail": "/generated-assets/boba-streetwear-cat-a4/thumbnails/thumb-main.jpg",
+  "qc": {
+    "passed": true,
+    "score": 95,
+    "issues": [
+      "Advisory: source image meow.jpg is 494x878 px — crisp for web/mockups, recommend a higher-res master (2480x3508 px) before physical A4 printing at 300 DPI."
+    ],
+    "notes": "All 4 random Matte Black mockups visually inspected (desk, gallery-sage, gallery-ivory, shelf). Framing centered perfectly with VerticalBias=0.65, zero seams, balanced contrast."
+  },
+  "seo": {
+    "title": "Boba Streetwear Cat A4 Framed Poster",
+    "slug": "boba-streetwear-cat-a4",
+    "shortDescription": "Too cool to stress — ginger cat in white shades and a blue streetwear hoodie sipping iced boba tea, framed in crisp matte black A4.",
+    "description": "Add instant chill vibes to your desk or bedroom with the Boba Streetwear Cat A4 Framed Poster by Hangify. Featuring a viral ginger cat rocking retro oval sunglasses, a sky-blue hoodie, silver chain, and iced boba under sunny skies. Printed on 300 GSM archival matte paper behind shatterproof clear acrylic inside a ready-to-hang matte-black solid A4 frame (21 x 29.7 cm).",
+    "category": "motivation",
+    "tags": [
+      "cat poster",
+      "boba tea",
+      "streetwear cat",
+      "funny wall art",
+      "a4 framed poster",
+      "desk setup decor",
+      "aesthetic room"
+    ],
+    "seoTitle": "Boba Streetwear Cat A4 Framed Poster | Hangify",
+    "seoDescription": "Shop the Boba Streetwear Cat A4 matte-black framed poster on 300 GSM archival matte paper. Free delivery above Rs 799.",
+    "price": 499,
+    "mrp": 749
+  },
+  "status": "Draft",
+  "generatedAt": "2026-12-29T07:11:43.376Z"
+}
