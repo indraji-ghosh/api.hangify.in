@@ -11,6 +11,7 @@ import authRoute from './routes/auth.js';
 import ordersRoute from './routes/orders.js';
 import pipelineRoute, { GENERATED_DIR, PUBLIC_GENERATED_DIR } from './routes/pipeline.js';
 import uploadsRoute from './routes/uploads.js';
+import paymentsRoute from './routes/payments.js';
 import { categoriesRoute, productsRoute } from './routes/catalog.js';
 import {
   analyticsRoute,
@@ -116,6 +117,7 @@ app.use('/api/audit-logs', requireAdmin);
 app.route('/api/audit-logs', auditRoute);
 app.route('/api/pipeline', pipelineRoute);
 app.route('/api/uploads', uploadsRoute);
+app.route('/api/payments', paymentsRoute);
 
 // Serve generated AI product assets directly from generated_products/<slug>/...
 const MIME_MAP = {
