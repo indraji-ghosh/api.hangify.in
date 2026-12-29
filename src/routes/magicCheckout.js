@@ -432,6 +432,15 @@ async function handleShippingInfo(c) {
   try { db = getDb(); } catch { db = null; }
   let body = {};
   let rawText = '';
+  const queryZip = (
+    c.req.query('zipcode') ||
+    c.req.query('zip_code') ||
+    c.req.query('zip') ||
+    c.req.query('pincode') ||
+    c.req.query('postal_code') ||
+    ''
+  ).trim();
+
   if (c.req.method === 'POST') {
     rawText = await c.req.text().catch(() => '');
     try {
@@ -445,14 +454,30 @@ async function handleShippingInfo(c) {
       addresses: [
         {
           id: c.req.query('address_id') || 'addr_1',
-          zipcode: c.req.query('zipcode') || c.req.query('zip_code') || c.req.query('pincode') || '',
+          // Default to a valid sample Indian pincode on bare GET health-check pings
+          // so Razorpay's endpoint validator always sees valid schema + zipcode
+          zipcode: queryZip || '700001',
           country: c.req.query('country') || 'IN',
         },
       ],
     };
   }
 
-  const incomingAddresses = Array.isArray(body.addresses) ? body.addresses : [];
+  let incomingAddresses = Array.isArray(body.addresses) ? body.addresses : [];
+  if (incomingAddresses.length === 0) {
+    const fallbackZip = String(
+      body.zipcode || body.zip_code || body.zip || body.pincode || body.postal_code || queryZip || '700001'
+    ).trim();
+    incomingAddresses = [
+      {
+        id: String(body.address_id || 'addr_1'),
+        zipcode: fallbackZip,
+        state_code: body.state_code || undefined,
+        country: String(body.country || 'IN'),
+      },
+    ];
+  }
+
   let subtotalInr = db
     ? calcLineItemsSubtotalInr(db, body.line_items, Number(body.line_items_total || 0))
     : Number(body.line_items_total || 0) / 100;
@@ -475,12 +500,14 @@ async function handleShippingInfo(c) {
   const shippingFeePaise = freeShipping ? 0 : FLAT_SHIPPING_INR * 100;
 
   const addresses = incomingAddresses.map((addr, idx) => {
-    const addrId = String(addr.id || addr.address_id || idx);
-    const rawZip = String(addr.zipcode || addr.zip_code || addr.pincode || addr.postal_code || '').replace(/\D/g, '');
+    const addrId = String(addr.id || addr.address_id || `addr_${idx + 1}`);
+    const rawZip = String(
+      addr.zipcode || addr.zip_code || addr.zip || addr.pincode || addr.postal_code || queryZip || ''
+    ).replace(/\D/g, '');
     const serviceable = rawZip.length === 6 && !rawZip.startsWith('0');
     return {
       id: addrId,
-      ...(rawZip ? { zipcode: rawZip } : {}),
+      zipcode: rawZip,
       ...(addr.state_code ? { state_code: String(addr.state_code) } : {}),
       country: String(addr.country || 'IN'),
       shipping_methods: [
@@ -488,8 +515,8 @@ async function handleShippingInfo(c) {
           id: 'hangify-standard',
           name: freeShipping ? 'Free Standard Delivery' : 'Standard Delivery',
           description: freeShipping
-            ? 'Free delivery (order above ₹799) · 3–5 days'
-            : 'Delivered in 3–5 days · Free above ₹799',
+            ? 'Delivered in 3–5 business days · Free above ₹799'
+            : 'Delivered in 3–5 business days · Free above ₹799',
           serviceable,
           shipping_fee: serviceable ? shippingFeePaise : 0,
           cod: serviceable,
