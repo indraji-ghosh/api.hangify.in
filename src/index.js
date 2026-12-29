@@ -11,7 +11,6 @@ import authRoute from './routes/auth.js';
 import ordersRoute from './routes/orders.js';
 import pipelineRoute, { GENERATED_DIR, PUBLIC_GENERATED_DIR } from './routes/pipeline.js';
 import uploadsRoute from './routes/uploads.js';
-import magicCheckoutRoute from './routes/magicCheckout.js';
 import { categoriesRoute, productsRoute } from './routes/catalog.js';
 import {
   analyticsRoute,
@@ -55,11 +54,7 @@ async function ensureReady() {
 }
 
 // Lazily initialize MongoDB & admin account on serverless cold starts
-// Skip blocking cold-start DB init on /shipping-info so Razorpay's strict timeout never fails
 app.use('/api/*', async (c, next) => {
-  if (/^\/api\/magic-checkout\/shipping[-_]info\/?$/.test(c.req.path)) {
-    return next();
-  }
   await ensureReady();
   await next();
 });
@@ -121,7 +116,6 @@ app.use('/api/audit-logs', requireAdmin);
 app.route('/api/audit-logs', auditRoute);
 app.route('/api/pipeline', pipelineRoute);
 app.route('/api/uploads', uploadsRoute);
-app.route('/api/magic-checkout', magicCheckoutRoute);
 
 // Serve generated AI product assets directly from generated_products/<slug>/...
 const MIME_MAP = {

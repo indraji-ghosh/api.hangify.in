@@ -103,7 +103,7 @@ async function flushToMongo(snapshot) {
   }
   await collection.deleteMany({
     _id: { $nin: keepIds },
-    entity: { $nin: ['auth', 'authSession', 'pipelineJob', 'magicSession', 'magicDebug'] },
+    entity: { $nin: ['auth', 'authSession', 'pipelineJob'] },
   });
 }
 
