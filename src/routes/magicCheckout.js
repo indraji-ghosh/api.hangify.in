@@ -366,7 +366,9 @@ magicCheckoutRoute.post('/create-order', async (c) => {
   });
 
   const payload = {
-    amount: lineItemsTotalPaise + shippingPreviewPaise,
+    // Per Razorpay Magic Checkout spec, amount must initially equal line_items_total
+    // (shipping fee & COD fee are added dynamically by /shipping-info)
+    amount: lineItemsTotalPaise,
     currency: 'INR',
     receipt: `hg_mc_${Date.now()}`,
     line_items_total: lineItemsTotalPaise,
@@ -428,8 +430,14 @@ magicCheckoutRoute.post('/create-order', async (c) => {
 async function handleShippingInfo(c) {
   const db = getDb();
   let body = {};
+  let rawText = '';
   if (c.req.method === 'POST') {
-    body = await c.req.json().catch(() => ({}));
+    rawText = await c.req.text().catch(() => '');
+    try {
+      body = rawText ? JSON.parse(rawText) : {};
+    } catch {
+      body = {};
+    }
   } else {
     body = {
       order_id: c.req.query('order_id') || '',
@@ -444,13 +452,27 @@ async function handleShippingInfo(c) {
   }
 
   const incomingAddresses = Array.isArray(body.addresses) ? body.addresses : [];
-  const subtotalInr = calcLineItemsSubtotalInr(db, body.line_items, Number(body.line_items_total || 0));
+  let subtotalInr = calcLineItemsSubtotalInr(db, body.line_items, Number(body.line_items_total || 0));
+
+  // If Razorpay didn't send line_items in the shipping call, look up our saved magicSession subtotal
+  if (subtotalInr <= 0 && body.order_id) {
+    try {
+      const col = getCollection();
+      const sdoc = await col.findOne({ _id: `magicSession:${body.order_id}` });
+      if (sdoc?.payload?.items?.length) {
+        subtotalInr = sdoc.payload.items.reduce((s, i) => s + Number(i.unitPrice) * Number(i.qty), 0);
+      }
+    } catch {
+      /* ignore lookup error */
+    }
+  }
+
   const freeShipping = subtotalInr > FREE_DELIVERY_THRESHOLD;
   const codFeePaise = Math.round(getCodFeeInr(db) * 100);
   const shippingFeePaise = freeShipping ? 0 : FLAT_SHIPPING_INR * 100;
 
   const addresses = incomingAddresses.map((addr, idx) => {
-    const addrId = addr.id || addr.address_id || `addr_${idx + 1}`;
+    const addrId = String(addr.id || addr.address_id || idx);
     const rawZip = String(addr.zipcode || addr.zip_code || addr.pincode || addr.postal_code || '').replace(/\D/g, '');
     const serviceable = rawZip.length === 6 && !rawZip.startsWith('0');
     return {
@@ -463,11 +485,12 @@ async function handleShippingInfo(c) {
           id: 'hangify-standard',
           name: freeShipping ? 'Free Standard Delivery' : 'Standard Delivery',
           description: freeShipping
-            ? 'Free delivery unlocked (order above ₹799) · 3–5 business days'
-            : 'Delivered in 3–5 business days · Free above ₹799',
+            ? 'Free delivery (order above ₹799) · 3–5 days'
+            : 'Delivered in 3–5 days · Free above ₹799',
           serviceable,
           shipping_fee: serviceable ? shippingFeePaise : 0,
           cod: serviceable,
+          cod_serviceable: serviceable,
           cod_fee: serviceable ? codFeePaise : 0,
         },
       ],
@@ -476,7 +499,7 @@ async function handleShippingInfo(c) {
 
   const respPayload = { addresses };
 
-  // Save lightweight non-PII diagnostic trace so we can verify Razorpay actually hit us
+  // Save lightweight non-PII diagnostic trace
   try {
     const col = getCollection();
     const now = new Date().toISOString();
