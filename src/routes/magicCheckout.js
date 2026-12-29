@@ -425,22 +425,37 @@ magicCheckoutRoute.post('/create-order', async (c) => {
 //    URL to register in Razorpay Dashboard -> Magic Checkout -> Shipping Setup -> API:
 //    https://api-hangify-in.vercel.app/api/magic-checkout/shipping-info
 // ------------------------------------------------------------------
-magicCheckoutRoute.post('/shipping-info', async (c) => {
+async function handleShippingInfo(c) {
   const db = getDb();
-  const body = await c.req.json().catch(() => ({}));
+  let body = {};
+  if (c.req.method === 'POST') {
+    body = await c.req.json().catch(() => ({}));
+  } else {
+    body = {
+      order_id: c.req.query('order_id') || '',
+      addresses: [
+        {
+          id: c.req.query('address_id') || 'addr_1',
+          zipcode: c.req.query('zipcode') || c.req.query('zip_code') || c.req.query('pincode') || '',
+          country: c.req.query('country') || 'IN',
+        },
+      ],
+    };
+  }
+
   const incomingAddresses = Array.isArray(body.addresses) ? body.addresses : [];
   const subtotalInr = calcLineItemsSubtotalInr(db, body.line_items, Number(body.line_items_total || 0));
   const freeShipping = subtotalInr > FREE_DELIVERY_THRESHOLD;
   const codFeePaise = Math.round(getCodFeeInr(db) * 100);
   const shippingFeePaise = freeShipping ? 0 : FLAT_SHIPPING_INR * 100;
 
-  const addresses = incomingAddresses.map((addr) => {
-    const addrId = addr.id || addr.address_id || '';
-    const rawZip = String(addr.zipcode || addr.pincode || '').replace(/\D/g, '');
+  const addresses = incomingAddresses.map((addr, idx) => {
+    const addrId = addr.id || addr.address_id || `addr_${idx + 1}`;
+    const rawZip = String(addr.zipcode || addr.zip_code || addr.pincode || addr.postal_code || '').replace(/\D/g, '');
     const serviceable = rawZip.length === 6 && !rawZip.startsWith('0');
     return {
       id: addrId,
-      ...(addr.zipcode ? { zipcode: String(addr.zipcode) } : {}),
+      ...(rawZip ? { zipcode: rawZip } : {}),
       ...(addr.state_code ? { state_code: String(addr.state_code) } : {}),
       country: String(addr.country || 'IN'),
       shipping_methods: [
@@ -459,7 +474,48 @@ magicCheckoutRoute.post('/shipping-info', async (c) => {
     };
   });
 
-  return c.json({ addresses });
+  const respPayload = { addresses };
+
+  // Save lightweight non-PII diagnostic trace so we can verify Razorpay actually hit us
+  try {
+    const col = getCollection();
+    const now = new Date().toISOString();
+    await col.insertOne({
+      _id: `magicDebug:${Date.now()}-${Math.floor(Math.random() * 999)}`,
+      entity: 'magicDebug',
+      payload: {
+        path: c.req.path,
+        method: c.req.method,
+        bodyKeys: Object.keys(body),
+        orderId: body.order_id || '',
+        incomingCount: incomingAddresses.length,
+        sampleZip: incomingAddresses[0]
+          ? String(incomingAddresses[0].zipcode || incomingAddresses[0].zip_code || incomingAddresses[0].pincode || '')
+          : '',
+        sampleKeys: incomingAddresses[0] ? Object.keys(incomingAddresses[0]) : [],
+        subtotalInr,
+        firstServiceable: addresses[0]?.shipping_methods?.[0]?.serviceable ?? null,
+        time: now,
+      },
+      updatedAt: now,
+    });
+  } catch {
+    /* ignore log write failure */
+  }
+
+  return c.json(respPayload);
+}
+
+magicCheckoutRoute.post('/shipping-info', handleShippingInfo);
+magicCheckoutRoute.get('/shipping-info', handleShippingInfo);
+magicCheckoutRoute.post('/shipping_info', handleShippingInfo);
+magicCheckoutRoute.get('/shipping_info', handleShippingInfo);
+
+// Read-only recent non-PII shipping callback trace
+magicCheckoutRoute.get('/debug-shipping', async (c) => {
+  const col = getCollection();
+  const docs = await col.find({ entity: 'magicDebug' }).sort({ updatedAt: -1 }).limit(10).toArray();
+  return c.json({ total: docs.length, calls: docs.map((d) => d.payload) });
 });
 
 // ------------------------------------------------------------------
