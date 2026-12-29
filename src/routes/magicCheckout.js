@@ -423,31 +423,43 @@ magicCheckoutRoute.post('/create-order', async (c) => {
 // ------------------------------------------------------------------
 // 3. Razorpay Magic Callback: Shipping Info API (Public / Unauthenticated)
 //    URL to register in Razorpay Dashboard -> Magic Checkout -> Shipping Setup -> API:
-//    https://<your-domain>/api/magic-checkout/shipping-info
+//    https://api-hangify-in.vercel.app/api/magic-checkout/shipping-info
 // ------------------------------------------------------------------
 magicCheckoutRoute.post('/shipping-info', async (c) => {
   const db = getDb();
   const body = await c.req.json().catch(() => ({}));
-  const addresses = Array.isArray(body.addresses) ? body.addresses : [];
+  const incomingAddresses = Array.isArray(body.addresses) ? body.addresses : [];
   const subtotalInr = calcLineItemsSubtotalInr(db, body.line_items, Number(body.line_items_total || 0));
   const freeShipping = subtotalInr > FREE_DELIVERY_THRESHOLD;
   const codFeePaise = Math.round(getCodFeeInr(db) * 100);
   const shippingFeePaise = freeShipping ? 0 : FLAT_SHIPPING_INR * 100;
 
-  const data = addresses.map((addr) => {
+  const addresses = incomingAddresses.map((addr) => {
     const addrId = addr.id || addr.address_id || '';
-    const pin = String(addr.zipcode || addr.pincode || '').replace(/\D/g, '');
-    const serviceable = pin.length === 6 && !pin.startsWith('0');
+    const rawZip = String(addr.zipcode || addr.pincode || '').replace(/\D/g, '');
+    const serviceable = rawZip.length === 6 && !rawZip.startsWith('0');
     return {
-      address_id: addrId,
-      serviceable,
-      shipping_fee: serviceable ? shippingFeePaise : 0,
-      cod: serviceable,
-      cod_fee: serviceable ? codFeePaise : 0,
+      id: addrId,
+      ...(addr.zipcode ? { zipcode: String(addr.zipcode) } : {}),
+      ...(addr.state_code ? { state_code: String(addr.state_code) } : {}),
+      country: String(addr.country || 'IN'),
+      shipping_methods: [
+        {
+          id: 'hangify-standard',
+          name: freeShipping ? 'Free Standard Delivery' : 'Standard Delivery',
+          description: freeShipping
+            ? 'Free delivery unlocked (order above ₹799) · 3–5 business days'
+            : 'Delivered in 3–5 business days · Free above ₹799',
+          serviceable,
+          shipping_fee: serviceable ? shippingFeePaise : 0,
+          cod: serviceable,
+          cod_fee: serviceable ? codFeePaise : 0,
+        },
+      ],
     };
   });
 
-  return c.json({ success: true, data });
+  return c.json({ addresses });
 });
 
 // ------------------------------------------------------------------
