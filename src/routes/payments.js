@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { Hono } from 'hono';
-import { addAudit, getCollection, getDb, saveDb } from '../db.js';
+import { addAudit, getCollection, getDb, reloadEntity, saveDb } from '../db.js';
 
 const paymentsRoute = new Hono();
 
@@ -191,6 +191,8 @@ paymentsRoute.post('/razorpay/verify', async (c) => {
     return c.json({ error: 'Payment signature verification failed.' }, 400);
   }
 
+  await reloadEntity('orders');
+  await reloadEntity('customers');
   const db = getDb();
 
   // Idempotency: return existing order if already recorded

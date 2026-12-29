@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { addAudit, getDb, saveDb } from '../db.js';
+import { addAudit, getDb, reloadEntity, saveDb } from '../db.js';
 import { requireAdmin } from '../auth.js';
 
 const ordersRoute = new Hono();
@@ -7,7 +7,9 @@ const ordersRoute = new Hono();
 const FREE_DELIVERY_THRESHOLD = 799;
 const FLAT_SHIPPING = 79;
 
-ordersRoute.get('/', requireAdmin, (c) => {
+ordersRoute.get('/', requireAdmin, async (c) => {
+  await reloadEntity('orders');
+  await reloadEntity('customers');
   const db = getDb();
   const q = (c.req.query('q') || '').trim().toLowerCase();
   const status = c.req.query('status') || 'All';
@@ -53,7 +55,9 @@ ordersRoute.get('/', requireAdmin, (c) => {
   });
 });
 
-ordersRoute.get('/:id', requireAdmin, (c) => {
+ordersRoute.get('/:id', requireAdmin, async (c) => {
+  await reloadEntity('orders');
+  await reloadEntity('customers');
   const db = getDb();
   const order = db.orders.find((o) => o.id === c.req.param('id'));
   if (!order) return c.json({ error: 'Order not found' }, 404);
@@ -62,6 +66,8 @@ ordersRoute.get('/:id', requireAdmin, (c) => {
 });
 
 ordersRoute.post('/', async (c) => {
+  await reloadEntity('orders');
+  await reloadEntity('customers');
   const db = getDb();
   const body = await c.req.json();
   const items = Array.isArray(body.items) ? body.items : [];

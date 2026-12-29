@@ -1,13 +1,7 @@
 import { MongoClient } from 'mongodb';
 import {
   DEFAULT_PICKUP_ADDRESSES,
-  SEED_AUDIT_LOGS,
   SEED_CATEGORIES,
-  SEED_COUPONS,
-  SEED_CUSTOMERS,
-  SEED_ORDERS,
-  SEED_PRODUCTS,
-  SEED_REVIEWS,
   SEED_SETTINGS,
 } from './seedData.js';
 
@@ -22,17 +16,17 @@ const ARRAY_KEYS = [
   'auditLogs',
 ];
 
-function buildSeed() {
+function buildEmptyStore() {
   return {
-    products: structuredClone(SEED_PRODUCTS),
+    products: [],
     categories: structuredClone(SEED_CATEGORIES),
-    customers: structuredClone(SEED_CUSTOMERS),
-    orders: structuredClone(SEED_ORDERS),
-    coupons: structuredClone(SEED_COUPONS),
-    reviews: structuredClone(SEED_REVIEWS),
+    customers: [],
+    orders: [],
+    coupons: [],
+    reviews: [],
     pickupAddresses: structuredClone(DEFAULT_PICKUP_ADDRESSES),
     settings: structuredClone(SEED_SETTINGS),
-    auditLogs: structuredClone(SEED_AUDIT_LOGS),
+    auditLogs: [],
   };
 }
 
@@ -137,9 +131,9 @@ export async function initDb() {
 
     const existingCount = await collection.countDocuments();
     if (existingCount === 0) {
-      cache = buildSeed();
+      cache = buildEmptyStore();
       await flushToMongo(cache);
-      console.log(`Seeded MongoDB ${dbName}.${collectionName} with ${toDocuments(cache).length} documents`);
+      console.log(`Initialized clean MongoDB ${dbName}.${collectionName} (zero demo orders/customers/reviews)`);
     } else {
       const docs = await collection.find({ entity: { $nin: ['auth', 'authSession', 'pipelineJob', 'magicSession'] } }).toArray();
       cache = fromDocuments(docs);
@@ -165,6 +159,12 @@ export function getDb() {
     throw new Error('Database not initialized yet. Call initDb() first.');
   }
   return cache;
+}
+
+export async function reloadEntity(entityKey) {
+  if (!collection || !cache || !ARRAY_KEYS.includes(entityKey)) return;
+  const docs = await collection.find({ entity: entityKey }).toArray();
+  cache[entityKey] = docs.map((d) => d.payload).filter(Boolean);
 }
 
 export function getDbStatus() {
