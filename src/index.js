@@ -40,6 +40,26 @@ app.onError((err, c) => {
   return c.json({ error: err.message || 'Internal server error' }, 500);
 });
 
+let readyPromise = null;
+async function ensureReady() {
+  if (!readyPromise) {
+    readyPromise = (async () => {
+      await initDb();
+      await ensureAdminAccount();
+    })().catch((err) => {
+      readyPromise = null;
+      throw err;
+    });
+  }
+  return readyPromise;
+}
+
+// Lazily initialize MongoDB & admin account on serverless cold starts
+app.use('/api/*', async (c, next) => {
+  await ensureReady();
+  await next();
+});
+
 app.get('/', (c) =>
   c.json({
     name: 'Hangify API',
@@ -121,17 +141,18 @@ app.get('/generated-assets/*', (c) => {
 
 const port = Number(process.env.PORT || 3001);
 
-async function start() {
-  try {
-    await initDb();
-    await ensureAdminAccount();
-    serve({ fetch: app.fetch, port }, (info) => {
-      console.log(`Hangify Hono API running at http://localhost:${info.port}`);
+// Only start standalone HTTP listener outside Vercel Serverless
+if (!process.env.VERCEL) {
+  ensureReady()
+    .then(() => {
+      serve({ fetch: app.fetch, port }, (info) => {
+        console.log(`Hangify Hono API running at http://localhost:${info.port}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to connect to MongoDB Atlas:', err.message);
+      process.exit(1);
     });
-  } catch (err) {
-    console.error('Failed to connect to MongoDB Atlas:', err.message);
-    process.exit(1);
-  }
 }
 
-start();
+export default app;

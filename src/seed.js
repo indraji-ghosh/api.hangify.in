@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { MongoClient } from 'mongodb';
-import { SEED_CATEGORIES } from '../../client/src/admin/seedData.js';
+import { SEED_CATEGORIES } from './seedData.js';
 
 async function seedCategories() {
   const uri = process.env.MONGODB_URI;

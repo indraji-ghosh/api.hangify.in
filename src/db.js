@@ -9,7 +9,7 @@ import {
   SEED_PRODUCTS,
   SEED_REVIEWS,
   SEED_SETTINGS,
-} from '../../client/src/admin/seedData.js';
+} from './seedData.js';
 
 const ARRAY_KEYS = [
   'products',
@@ -103,7 +103,7 @@ async function flushToMongo(snapshot) {
   }
   await collection.deleteMany({
     _id: { $nin: keepIds },
-    entity: { $nin: ['auth', 'authSession'] },
+    entity: { $nin: ['auth', 'authSession', 'pipelineJob', 'magicSession'] },
   });
 }
 
@@ -112,40 +112,52 @@ export function getCollection() {
   return collection;
 }
 
+let initPromise = null;
+
 export async function initDb() {
-  const uri = process.env.MONGODB_URI;
-  dbName = process.env.MONGODB_DB || 'hangify';
-  collectionName = process.env.MONGODB_COLLECTION || 'hangify';
+  if (cache && collection) return;
+  if (initPromise) return initPromise;
 
-  if (!uri) {
-    throw new Error('MONGODB_URI is missing in server/.env');
-  }
+  initPromise = (async () => {
+    const uri = process.env.MONGODB_URI;
+    dbName = process.env.MONGODB_DB || 'hangify';
+    collectionName = process.env.MONGODB_COLLECTION || 'hangify';
 
-  client = new MongoClient(uri, { serverSelectionTimeoutMS: 10000 });
-  await client.connect();
-  const db = client.db(dbName);
-  collection = db.collection(collectionName);
+    if (!uri) {
+      throw new Error('MONGODB_URI is missing in environment variables');
+    }
 
-  // Quick index for clean entity lookups inside hangify.hangify
-  await collection.createIndex({ entity: 1 });
+    client = new MongoClient(uri, { serverSelectionTimeoutMS: 10000 });
+    await client.connect();
+    const db = client.db(dbName);
+    collection = db.collection(collectionName);
 
-  const existingCount = await collection.countDocuments();
-  if (existingCount === 0) {
-    cache = buildSeed();
-    await flushToMongo(cache);
-    console.log(`Seeded MongoDB ${dbName}.${collectionName} with ${toDocuments(cache).length} documents`);
-  } else {
-    const docs = await collection.find({ entity: { $nin: ['auth', 'authSession'] } }).toArray();
-    cache = fromDocuments(docs);
-    console.log(`Loaded ${docs.length} documents from MongoDB ${dbName}.${collectionName}`);
-  }
+    // Quick index for clean entity lookups inside hangify.hangify
+    await collection.createIndex({ entity: 1 });
 
-  dbStatus = {
-    connected: true,
-    mode: 'mongodb',
-    db: dbName,
-    collection: collectionName,
-  };
+    const existingCount = await collection.countDocuments();
+    if (existingCount === 0) {
+      cache = buildSeed();
+      await flushToMongo(cache);
+      console.log(`Seeded MongoDB ${dbName}.${collectionName} with ${toDocuments(cache).length} documents`);
+    } else {
+      const docs = await collection.find({ entity: { $nin: ['auth', 'authSession', 'pipelineJob', 'magicSession'] } }).toArray();
+      cache = fromDocuments(docs);
+      console.log(`Loaded ${docs.length} documents from MongoDB ${dbName}.${collectionName}`);
+    }
+
+    dbStatus = {
+      connected: true,
+      mode: 'mongodb',
+      db: dbName,
+      collection: collectionName,
+    };
+  })().catch((err) => {
+    initPromise = null;
+    throw err;
+  });
+
+  return initPromise;
 }
 
 export function getDb() {

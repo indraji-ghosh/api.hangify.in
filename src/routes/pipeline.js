@@ -6,8 +6,12 @@ import { addAudit, getDb, getCollection, saveDb } from '../db.js';
 import { requireAdmin } from '../auth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const GENERATED_DIR = path.resolve(__dirname, '../../../generated_products');
-export const INBOX_DIR = path.resolve(__dirname, '../../../automation/poster_inbox');
+export const GENERATED_DIR = process.env.VERCEL
+  ? '/tmp/hangify_generated'
+  : path.resolve(__dirname, '../../../generated_products');
+export const INBOX_DIR = process.env.VERCEL
+  ? '/tmp/hangify_inbox'
+  : path.resolve(__dirname, '../../../automation/poster_inbox');
 
 const pipelineRoute = new Hono();
 
