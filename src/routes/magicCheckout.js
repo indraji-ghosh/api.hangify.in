@@ -428,7 +428,8 @@ magicCheckoutRoute.post('/create-order', async (c) => {
 //    https://api-hangify-in.vercel.app/api/magic-checkout/shipping-info
 // ------------------------------------------------------------------
 async function handleShippingInfo(c) {
-  const db = getDb();
+  let db = null;
+  try { db = getDb(); } catch { db = null; }
   let body = {};
   let rawText = '';
   if (c.req.method === 'POST') {
@@ -452,10 +453,12 @@ async function handleShippingInfo(c) {
   }
 
   const incomingAddresses = Array.isArray(body.addresses) ? body.addresses : [];
-  let subtotalInr = calcLineItemsSubtotalInr(db, body.line_items, Number(body.line_items_total || 0));
+  let subtotalInr = db
+    ? calcLineItemsSubtotalInr(db, body.line_items, Number(body.line_items_total || 0))
+    : Number(body.line_items_total || 0) / 100;
 
-  // If Razorpay didn't send line_items in the shipping call, look up our saved magicSession subtotal
-  if (subtotalInr <= 0 && body.order_id) {
+  // If Razorpay didn't send line_items in the shipping call and DB is warm, look up saved magicSession
+  if (db && subtotalInr <= 0 && body.order_id) {
     try {
       const col = getCollection();
       const sdoc = await col.findOne({ _id: `magicSession:${body.order_id}` });
@@ -468,7 +471,7 @@ async function handleShippingInfo(c) {
   }
 
   const freeShipping = subtotalInr > FREE_DELIVERY_THRESHOLD;
-  const codFeePaise = Math.round(getCodFeeInr(db) * 100);
+  const codFeePaise = Math.round((db ? getCodFeeInr(db) : 49) * 100);
   const shippingFeePaise = freeShipping ? 0 : FLAT_SHIPPING_INR * 100;
 
   const addresses = incomingAddresses.map((addr, idx) => {
@@ -531,8 +534,29 @@ async function handleShippingInfo(c) {
 
 magicCheckoutRoute.post('/shipping-info', handleShippingInfo);
 magicCheckoutRoute.get('/shipping-info', handleShippingInfo);
+magicCheckoutRoute.post('/shipping-info/', handleShippingInfo);
+magicCheckoutRoute.get('/shipping-info/', handleShippingInfo);
 magicCheckoutRoute.post('/shipping_info', handleShippingInfo);
 magicCheckoutRoute.get('/shipping_info', handleShippingInfo);
+magicCheckoutRoute.post('/shipping_info/', handleShippingInfo);
+magicCheckoutRoute.get('/shipping_info/', handleShippingInfo);
+
+// Catch-all diagnostic so ANY unexpected Magic Checkout callback URL gets logged
+magicCheckoutRoute.use('*', async (c, next) => {
+  await next();
+  if (c.req.path !== '/api/magic-checkout/debug-shipping' && c.req.path !== '/api/magic-checkout/status' && c.res.status === 404) {
+    try {
+      const col = getCollection();
+      const now = new Date().toISOString();
+      await col.insertOne({
+        _id: `magicDebug:404-${Date.now()}`,
+        entity: 'magicDebug',
+        payload: { path: c.req.path, method: c.req.method, status: 404, time: now },
+        updatedAt: now,
+      });
+    } catch { /* ignore */ }
+  }
+});
 
 // Read-only recent non-PII shipping callback trace
 magicCheckoutRoute.get('/debug-shipping', async (c) => {

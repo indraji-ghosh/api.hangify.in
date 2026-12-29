@@ -55,7 +55,11 @@ async function ensureReady() {
 }
 
 // Lazily initialize MongoDB & admin account on serverless cold starts
+// Skip blocking cold-start DB init on /shipping-info so Razorpay's strict timeout never fails
 app.use('/api/*', async (c, next) => {
+  if (/^\/api\/magic-checkout\/shipping[-_]info\/?$/.test(c.req.path)) {
+    return next();
+  }
   await ensureReady();
   await next();
 });
