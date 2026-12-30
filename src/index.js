@@ -111,6 +111,41 @@ app.get('/api/store-config', async (c) => {
   });
 });
 
+// Public Indian PIN code -> City / State / Area lookup (proxies India Post postalpincode.in with cache)
+const pinCache = new Map();
+app.get('/api/pincode/:pin', async (c) => {
+  const pin = String(c.req.param('pin') || '').replace(/\D/g, '');
+  if (pin.length !== 6) {
+    return c.json({ error: 'Enter a valid 6-digit Indian PIN code.' }, 400);
+  }
+  if (pinCache.has(pin)) {
+    return c.json({ data: pinCache.get(pin), cached: true });
+  }
+  try {
+    const res = await fetch(`https://api.postalpincode.in/pincode/${pin}`, {
+      signal: AbortSignal.timeout(5000),
+    });
+    const json = await res.json();
+    const entry = Array.isArray(json) ? json[0] : null;
+    if (!entry || entry.Status !== 'Success' || !Array.isArray(entry.PostOffice) || !entry.PostOffice.length) {
+      return c.json({ error: 'PIN code not found. Please enter City and State manually.' }, 404);
+    }
+    const first = entry.PostOffice[0];
+    const areas = [...new Set(entry.PostOffice.map((po) => po.Name).filter(Boolean))].slice(0, 6);
+    const data = {
+      pincode: pin,
+      city: first.District || first.Block || first.Region || '',
+      state: first.State || '',
+      country: first.Country || 'India',
+      areas,
+    };
+    pinCache.set(pin, data);
+    return c.json({ data });
+  } catch {
+    return c.json({ error: 'Unable to reach PIN lookup service right now.' }, 502);
+  }
+});
+
 app.route('/api/auth', authRoute);
 app.route('/api/products', productsRoute);
 app.route('/api/categories', categoriesRoute);
