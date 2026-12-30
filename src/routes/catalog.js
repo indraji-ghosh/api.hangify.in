@@ -1,10 +1,11 @@
 import { Hono } from 'hono';
-import { addAudit, getDb, saveDb } from '../db.js';
+import { addAudit, deleteEntityDoc, getDb, reloadEntity, upsertEntityDoc } from '../db.js';
 import { extractToken, findValidSession, requireAdmin } from '../auth.js';
 
 export const productsRoute = new Hono();
 
 productsRoute.get('/', async (c) => {
+  await reloadEntity('products');
   const db = getDb();
   const q = (c.req.query('q') || '').trim().toLowerCase();
   const category = c.req.query('category') || 'All';
@@ -30,7 +31,8 @@ productsRoute.get('/', async (c) => {
   return c.json({ data, total: data.length });
 });
 
-productsRoute.get('/:id', (c) => {
+productsRoute.get('/:id', async (c) => {
+  await reloadEntity('products');
   const db = getDb();
   const prod = db.products.find((p) => p.id === c.req.param('id'));
   if (!prod) return c.json({ error: 'Product not found' }, 404);
@@ -38,6 +40,7 @@ productsRoute.get('/:id', (c) => {
 });
 
 productsRoute.post('/', requireAdmin, async (c) => {
+  await reloadEntity('products');
   const db = getDb();
   const body = await c.req.json();
   if (!body.title?.trim()) return c.json({ error: 'Product title is required' }, 400);
@@ -61,12 +64,13 @@ productsRoute.post('/', requireAdmin, async (c) => {
     createdAt: new Date().toISOString().slice(0, 10),
   };
   db.products.unshift(prod);
-  saveDb();
+  await upsertEntityDoc('products', prod);
   addAudit(`Created product ${prod.title} (${prod.status})`);
   return c.json({ data: prod }, 201);
 });
 
-productsRoute.post('/:id/publish', requireAdmin, (c) => {
+productsRoute.post('/:id/publish', requireAdmin, async (c) => {
+  await reloadEntity('products');
   const db = getDb();
   const idx = db.products.findIndex((p) => p.id === c.req.param('id'));
   if (idx === -1) return c.json({ error: 'Product not found' }, 404);
@@ -75,41 +79,43 @@ productsRoute.post('/:id/publish', requireAdmin, (c) => {
     status: 'Published',
     publishedAt: new Date().toISOString(),
   };
-  saveDb();
+  await upsertEntityDoc('products', db.products[idx]);
   addAudit(`Approved & published product ${db.products[idx].title}`);
   return c.json({ data: db.products[idx] });
 });
 
 productsRoute.patch('/:id', requireAdmin, async (c) => {
+  await reloadEntity('products');
   const db = getDb();
   const idx = db.products.findIndex((p) => p.id === c.req.param('id'));
   if (idx === -1) return c.json({ error: 'Product not found' }, 404);
   const patch = await c.req.json();
   db.products[idx] = { ...db.products[idx], ...patch };
-  saveDb();
+  await upsertEntityDoc('products', db.products[idx]);
   addAudit(`Updated product ${db.products[idx].title}`);
   return c.json({ data: db.products[idx] });
 });
 
-productsRoute.delete('/:id', requireAdmin, (c) => {
+productsRoute.delete('/:id', requireAdmin, async (c) => {
+  await reloadEntity('products');
   const db = getDb();
   const id = c.req.param('id');
   const existing = db.products.find((p) => p.id === id);
   if (!existing) return c.json({ error: 'Product not found' }, 404);
   db.products = db.products.filter((p) => p.id !== id);
-  saveDb();
+  await deleteEntityDoc('products', id);
   addAudit(`Deleted product ${existing.title}`);
   return c.json({ deleted: id });
 });
 
 productsRoute.post('/bulk', requireAdmin, async (c) => {
+  await reloadEntity('products');
   const db = getDb();
   const { ids = [], patch = {} } = await c.req.json();
-  let updated = 0;
+  const updatedDocs = [];
   db.products = db.products.map((p) => {
     if (!ids.includes(p.id)) return p;
-    updated++;
-    return {
+    const next = {
       ...p,
       ...(patch.category ? { category: patch.category } : {}),
       ...(patch.status ? { status: patch.status } : {}),
@@ -117,21 +123,25 @@ productsRoute.post('/bulk', requireAdmin, async (c) => {
         ? { price: Math.max(99, p.price + patch.priceDelta) }
         : {}),
     };
+    updatedDocs.push(next);
+    return next;
   });
-  saveDb();
-  addAudit(`Bulk updated ${updated} product(s)`);
-  return c.json({ updated });
+  await Promise.all(updatedDocs.map((doc) => upsertEntityDoc('products', doc)));
+  addAudit(`Bulk updated ${updatedDocs.length} product(s)`);
+  return c.json({ updated: updatedDocs.length });
 });
 
 export const categoriesRoute = new Hono();
 
-categoriesRoute.get('/', (c) => {
+categoriesRoute.get('/', async (c) => {
+  await reloadEntity('categories');
   const db = getDb();
   const data = [...db.categories].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
   return c.json({ data, total: data.length });
 });
 
 categoriesRoute.post('/', requireAdmin, async (c) => {
+  await reloadEntity('categories');
   const db = getDb();
   const body = await c.req.json();
   if (!body.name?.trim()) return c.json({ error: 'Category name is required' }, 400);
@@ -146,26 +156,28 @@ categoriesRoute.post('/', requireAdmin, async (c) => {
     createdAt: new Date().toISOString().slice(0, 10),
   };
   db.categories.push(cat);
-  saveDb();
+  await upsertEntityDoc('categories', cat);
   addAudit(`Created category ${cat.name}`);
   return c.json({ data: cat }, 201);
 });
 
 categoriesRoute.patch('/:id', requireAdmin, async (c) => {
+  await reloadEntity('categories');
   const db = getDb();
   const idx = db.categories.findIndex((cat) => cat.id === c.req.param('id'));
   if (idx === -1) return c.json({ error: 'Category not found' }, 404);
   const patch = await c.req.json();
   db.categories[idx] = { ...db.categories[idx], ...patch };
-  saveDb();
+  await upsertEntityDoc('categories', db.categories[idx]);
   return c.json({ data: db.categories[idx] });
 });
 
-categoriesRoute.delete('/:id', requireAdmin, (c) => {
+categoriesRoute.delete('/:id', requireAdmin, async (c) => {
+  await reloadEntity('categories');
   const db = getDb();
   const id = c.req.param('id');
   db.categories = db.categories.filter((cat) => cat.id !== id);
-  saveDb();
+  await deleteEntityDoc('categories', id);
   addAudit(`Deleted category ${id}`);
   return c.json({ deleted: id });
 });

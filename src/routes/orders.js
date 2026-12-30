@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { addAudit, getDb, reloadEntity, saveDb } from '../db.js';
+import { addAudit, getDb, reloadEntity, upsertEntityDoc } from '../db.js';
 import { requireAdmin } from '../auth.js';
 
 const ordersRoute = new Hono();
@@ -234,7 +234,11 @@ ordersRoute.post('/', async (c) => {
   };
 
   db.orders.unshift(order);
-  saveDb();
+  const custObj = db.customers.find((cu) => cu.id === customerId);
+  await Promise.all([
+    upsertEntityDoc('orders', order),
+    ...(custObj ? [upsertEntityDoc('customers', custObj)] : []),
+  ]);
   addAudit(`New order ${id} placed (₹${finalAmount})`, 'Storefront');
   return c.json({ data: order }, 201);
 });
@@ -252,7 +256,7 @@ ordersRoute.patch('/:id', requireAdmin, async (c) => {
     shipping: patch.shipping ? { ...prev.shipping, ...patch.shipping } : prev.shipping,
   };
   db.orders[idx] = updated;
-  saveDb();
+  await upsertEntityDoc('orders', updated);
   if (patch.status && patch.status !== prev.status) {
     addAudit(`Updated order ${prev.id} status to ${patch.status}`);
   }
@@ -267,28 +271,33 @@ ordersRoute.post('/bulk', requireAdmin, async (c) => {
   }
   let updated = 0;
   const now = new Date().toLocaleString();
+  const changed = [];
   db.orders = db.orders.map((o) => {
     if (!ids.includes(o.id)) return o;
     if (action === 'cancel' && !['Delivered', 'Refunded'].includes(o.status)) {
       updated++;
-      return {
+      const next = {
         ...o,
         status: 'Cancelled',
         shipping: { ...o.shipping, status: 'Cancelled' },
         timeline: [...o.timeline, { title: 'Order cancelled (bulk)', time: now, by: 'Admin' }],
       };
+      changed.push(next);
+      return next;
     }
     if (action === 'status' && status) {
       updated++;
-      return {
+      const next = {
         ...o,
         status,
         timeline: [...o.timeline, { title: `Bulk updated to ${status}`, time: now, by: 'Admin' }],
       };
+      changed.push(next);
+      return next;
     }
     return o;
   });
-  saveDb();
+  await Promise.all(changed.map((doc) => upsertEntityDoc('orders', doc)));
   addAudit(`Bulk action "${action}" applied to ${updated} order(s)`);
   return c.json({ updated });
 });
@@ -320,7 +329,7 @@ ordersRoute.post('/:id/shipment', requireAdmin, async (c) => {
     ],
   };
   order.timeline.push({ title: `Shipment created · AWB ${awb} (Shiprocket)`, time: now, by: 'Admin' });
-  saveDb();
+  await upsertEntityDoc('orders', order);
   addAudit(`Created Shiprocket shipment ${awb} for ${order.id}`);
   return c.json({ data: order });
 });
@@ -335,7 +344,7 @@ ordersRoute.post('/:id/refund', requireAdmin, (c) => {
   order.payment.refundAmount = order.payment.finalAmount;
   order.payment.refundStatus = 'Completed';
   order.timeline.push({ title: `Refunded ₹${order.payment.finalAmount}`, time: now, by: 'Admin' });
-  saveDb();
+  await upsertEntityDoc('orders', order);
   addAudit(`Refunded ₹${order.payment.finalAmount} for ${order.id}`);
   return c.json({ data: order });
 });

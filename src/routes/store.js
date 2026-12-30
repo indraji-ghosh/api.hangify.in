@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { addAudit, getDb, saveDb } from '../db.js';
+import { addAudit, deleteEntityDoc, getDb, reloadEntity, saveDb, upsertEntityDoc } from '../db.js';
 import { requireAdmin } from '../auth.js';
 
 export const customersRoute = new Hono();
@@ -88,11 +88,12 @@ couponsRoute.patch('/:id', requireAdmin, async (c) => {
   return c.json({ data: db.coupons[idx] });
 });
 
-couponsRoute.delete('/:id', requireAdmin, (c) => {
+couponsRoute.delete('/:id', requireAdmin, async (c) => {
   const db = getDb();
-  db.coupons = db.coupons.filter((cp) => cp.id !== c.req.param('id'));
-  saveDb();
-  return c.json({ deleted: c.req.param('id') });
+  const id = c.req.param('id');
+  db.coupons = db.coupons.filter((cp) => cp.id !== id);
+  await deleteEntityDoc('coupons', id);
+  return c.json({ deleted: id });
 });
 
 export const reviewsRoute = new Hono();
@@ -134,11 +135,12 @@ reviewsRoute.patch('/:id', requireAdmin, async (c) => {
   return c.json({ data: db.reviews[idx] });
 });
 
-reviewsRoute.delete('/:id', requireAdmin, (c) => {
+reviewsRoute.delete('/:id', requireAdmin, async (c) => {
   const db = getDb();
-  db.reviews = db.reviews.filter((r) => r.id !== c.req.param('id'));
-  saveDb();
-  return c.json({ deleted: c.req.param('id') });
+  const id = c.req.param('id');
+  db.reviews = db.reviews.filter((r) => r.id !== id);
+  await deleteEntityDoc('reviews', id);
+  return c.json({ deleted: id });
 });
 
 export const shippingRoute = new Hono();
@@ -220,7 +222,8 @@ analyticsRoute.get('/overview', (c) => {
 
 export const auditRoute = new Hono();
 
-auditRoute.get('/', (c) => {
+auditRoute.get('/', async (c) => {
+  await reloadEntity('auditLogs');
   const db = getDb();
-  return c.json({ data: db.auditLogs });
+  return c.json({ data: db.auditLogs.sort((a, b) => (b.time || '').localeCompare(a.time || '')).slice(0, 200) });
 });

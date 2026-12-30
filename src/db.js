@@ -84,7 +84,6 @@ function fromDocuments(docs) {
 async function flushToMongo(snapshot) {
   if (!collection) return;
   const docs = toDocuments(snapshot);
-  const keepIds = docs.map((d) => d._id);
   const ops = docs.map((doc) => ({
     replaceOne: {
       filter: { _id: doc._id },
@@ -95,10 +94,26 @@ async function flushToMongo(snapshot) {
   if (ops.length) {
     await collection.bulkWrite(ops, { ordered: false });
   }
-  await collection.deleteMany({
-    _id: { $nin: keepIds },
-    entity: { $nin: ['auth', 'authSession', 'pipelineJob'] },
-  });
+  // IMPORTANT: Never run deleteMany({ _id: { $nin: keepIds } }) here!
+  // On serverless (Vercel), warm instances have partial caches and would silently
+  // wipe newly added products/orders created on another instance.
+  // Use deleteEntityDoc(entityKey, id) for explicit human deletions.
+}
+
+export async function upsertEntityDoc(entityKey, item) {
+  if (!collection || !item?.id) return;
+  const doc = {
+    _id: `${entityKey}:${item.id}`,
+    entity: entityKey,
+    payload: item,
+    updatedAt: new Date().toISOString(),
+  };
+  await collection.replaceOne({ _id: doc._id }, doc, { upsert: true });
+}
+
+export async function deleteEntityDoc(entityKey, id) {
+  if (!collection || !id) return;
+  await collection.deleteOne({ _id: `${entityKey}:${id}` });
 }
 
 export function getCollection() {
@@ -172,22 +187,25 @@ export function getDbStatus() {
 }
 
 export function saveDb() {
-  if (!cache) return null;
+  if (!cache) return Promise.resolve(null);
   const snapshot = structuredClone(cache);
-  syncQueue = syncQueue
+  const p = syncQueue
     .then(() => flushToMongo(snapshot))
     .catch((err) => console.error('[MongoDB sync error]', err.message));
-  return cache;
+  syncQueue = p;
+  return p;
 }
 
 export function addAudit(action, actor = 'Admin') {
   const db = getDb();
-  db.auditLogs.unshift({
-    id: `LOG-${Date.now()}`,
+  const entry = {
+    id: `LOG-${Date.now()}-${Math.floor(Math.random() * 999)}`,
     time: new Date().toISOString().slice(0, 16).replace('T', ' '),
     actor,
     action,
-  });
+  };
+  db.auditLogs.unshift(entry);
   db.auditLogs = db.auditLogs.slice(0, 200);
-  saveDb();
+  // Persist only this audit entry — never flush stale full caches
+  upsertEntityDoc('auditLogs', entry).catch((err) => console.error('[Audit write error]', err.message));
 }

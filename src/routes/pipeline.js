@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Hono } from 'hono';
-import { addAudit, getDb, getCollection, saveDb } from '../db.js';
+import { addAudit, getDb, getCollection, reloadEntity, upsertEntityDoc } from '../db.js';
 import { requireAdmin } from '../auth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -166,7 +166,8 @@ pipelineRoute.post('/check-duplicate', async (c) => {
 });
 
 // List draft products awaiting human approval
-pipelineRoute.get('/drafts', (c) => {
+pipelineRoute.get('/drafts', async (c) => {
+  await reloadEntity('products');
   const db = getDb();
   const drafts = db.products.filter((p) => (p.status || 'Published') === 'Draft');
   return c.json({ data: drafts, total: drafts.length });
@@ -174,22 +175,24 @@ pipelineRoute.get('/drafts', (c) => {
 
 // Bulk approve & publish selected Drafts ONLY after explicit human action
 pipelineRoute.post('/publish-drafts', async (c) => {
+  await reloadEntity('products');
   const db = getDb();
   const { ids = [] } = await c.req.json();
   if (!Array.isArray(ids) || !ids.length) {
     return c.json({ error: 'Provide draft product IDs to publish' }, 400);
   }
-  let published = 0;
+  const publishedDocs = [];
   db.products = db.products.map((p) => {
     if (ids.includes(p.id) && p.status !== 'Published') {
-      published++;
-      return { ...p, status: 'Published', publishedAt: new Date().toISOString() };
+      const next = { ...p, status: 'Published', publishedAt: new Date().toISOString() };
+      publishedDocs.push(next);
+      return next;
     }
     return p;
   });
-  saveDb();
-  addAudit(`Human-approved & published ${published} product(s)`);
-  return c.json({ published });
+  await Promise.all(publishedDocs.map((doc) => upsertEntityDoc('products', doc)));
+  addAudit(`Human-approved & published ${publishedDocs.length} product(s)`);
+  return c.json({ published: publishedDocs.length });
 });
 
 export default pipelineRoute;
