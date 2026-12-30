@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { addAudit, getDb, reloadEntity, reloadSettings, upsertEntityDoc } from '../db.js';
+import { trackServerPurchase } from './analyticsV1.js';
 import { requireAdmin } from '../auth.js';
 
 const ordersRoute = new Hono();
@@ -243,6 +244,7 @@ ordersRoute.post('/', async (c) => {
   await Promise.all([
     upsertEntityDoc('orders', order),
     ...(custObj ? [upsertEntityDoc('customers', custObj)] : []),
+    trackServerPurchase(order, body.tracking || {}),
   ]);
   addAudit(`New order ${id} placed (₹${finalAmount})`, 'Storefront');
   return c.json({ data: order }, 201);

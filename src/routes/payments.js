@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { Hono } from 'hono';
 import { addAudit, getCollection, getDb, reloadEntity, reloadSettings, upsertEntityDoc } from '../db.js';
+import { trackServerPurchase } from './analyticsV1.js';
 
 const paymentsRoute = new Hono();
 
@@ -325,6 +326,7 @@ paymentsRoute.post('/razorpay/verify', async (c) => {
   await Promise.all([
     upsertEntityDoc('orders', order),
     upsertEntityDoc('customers', custDoc),
+    trackServerPurchase(order, body.tracking || {}),
   ]);
   addAudit(`Paid Razorpay order ${id} (${methodLabel}, ₹${calc.finalAmount})`, 'Storefront');
 
