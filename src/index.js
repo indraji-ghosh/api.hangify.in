@@ -95,12 +95,13 @@ app.get('/api/health', (c) =>
   })
 );
 
-// Public checkout configuration (no secrets) so storefront mirrors Admin Settings live
+// Public checkout & storefront configuration (no secrets) so storefront mirrors Admin Settings live
 app.get('/api/store-config', async (c) => {
   await reloadSettings();
   const db = getDb();
   const ship = db.settings?.shipping || {};
   const pay = db.settings?.payments || {};
+  const store = db.settings?.store || {};
   return c.json({
     data: {
       freeShippingThreshold: Number(ship.freeShippingThreshold ?? 799),
@@ -108,6 +109,7 @@ app.get('/api/store-config', async (c) => {
       codCharge: Number(pay.codCharge ?? 49),
       codEnabled: pay.codEnabled !== false,
       razorpayEnabled: pay.razorpayEnabled !== false,
+      heroBanners: Array.isArray(store.heroBanners) ? store.heroBanners : [],
     },
   });
 });

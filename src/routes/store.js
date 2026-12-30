@@ -194,6 +194,7 @@ settingsRoute.patch('/', async (c) => {
   db.settings = {
     ...db.settings,
     ...patch,
+    store: patch.store ? { ...db.settings.store, ...patch.store } : db.settings.store,
     payments: patch.payments ? { ...db.settings.payments, ...patch.payments } : db.settings.payments,
     shipping: patch.shipping ? { ...db.settings.shipping, ...patch.shipping } : db.settings.shipping,
   };
