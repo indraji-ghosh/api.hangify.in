@@ -334,7 +334,7 @@ ordersRoute.post('/:id/shipment', requireAdmin, async (c) => {
   return c.json({ data: order });
 });
 
-ordersRoute.post('/:id/refund', requireAdmin, (c) => {
+ordersRoute.post('/:id/refund', requireAdmin, async (c) => {
   const db = getDb();
   const order = db.orders.find((o) => o.id === c.req.param('id'));
   if (!order) return c.json({ error: 'Order not found' }, 404);
