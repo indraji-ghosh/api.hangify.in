@@ -10,7 +10,7 @@ import { ensureAdminAccount, requireAdmin } from './auth.js';
 import authRoute from './routes/auth.js';
 import ordersRoute from './routes/orders.js';
 import pipelineRoute, { GENERATED_DIR, PUBLIC_GENERATED_DIR } from './routes/pipeline.js';
-import uploadsRoute from './routes/uploads.js';
+import uploadsRoute, { mediaRoute } from './routes/uploads.js';
 import paymentsRoute from './routes/payments.js';
 import analyticsV1Route from './routes/analyticsV1.js';
 import { categoriesRoute, productsRoute } from './routes/catalog.js';
@@ -170,6 +170,7 @@ app.use('/api/audit-logs', requireAdmin);
 app.route('/api/audit-logs', auditRoute);
 app.route('/api/pipeline', pipelineRoute);
 app.route('/api/uploads', uploadsRoute);
+app.route('/api/media', mediaRoute);
 app.route('/api/payments', paymentsRoute);
 app.route('/api/analytics-v1', analyticsV1Route);
 
