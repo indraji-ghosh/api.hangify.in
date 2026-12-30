@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { Hono } from 'hono';
 import { addAudit, getDb, getCollection, reloadEntity, upsertEntityDoc } from '../db.js';
 import { requireAdmin } from '../auth.js';
+import { saveMediaDataUrl } from './uploads.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const GENERATED_DIR = process.env.VERCEL
@@ -146,6 +147,104 @@ pipelineRoute.post('/assets', async (c) => {
     path: targetPath,
     url: relUrl,
   }, 201);
+});
+
+function normalizeCatKey(str) {
+  return String(str || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-+|-+$)/g, '');
+}
+
+function singularizeKey(key) {
+  if (key.length > 3 && key.endsWith('ies')) return `${key.slice(0, -3)}y`;
+  if (key.length > 3 && key.endsWith('s') && !key.endsWith('ss')) return key.slice(0, -1);
+  return key;
+}
+
+// Match an existing category or automatically create a new one with a persistent thumbnail
+pipelineRoute.post('/ensure-category', async (c) => {
+  await reloadEntity('categories');
+  const db = getDb();
+  const body = await c.req.json();
+  const rawName = String(body.name || '').trim();
+  const slug = normalizeCatKey(body.slug || rawName);
+  if (!slug) {
+    return c.json({ error: 'Category name or slug is required' }, 400);
+  }
+  const singSlug = singularizeKey(slug);
+
+  const existing = db.categories.find((cat) => {
+    const cSlug = normalizeCatKey(cat.slug);
+    const cName = normalizeCatKey(cat.name);
+    return (
+      cSlug === slug ||
+      cName === slug ||
+      singularizeKey(cSlug) === singSlug ||
+      singularizeKey(cName) === singSlug
+    );
+  });
+
+  // Upload thumbnail dataUrl if provided (Cloudinary first, MongoDB media fallback)
+  let uploadedImageUrl = '';
+  if (body.imageDataUrl) {
+    try {
+      const saved = await saveMediaDataUrl({
+        dataUrl: body.imageDataUrl,
+        folder: 'categories',
+        filename: body.imageFilename || `cat-${slug}.jpg`,
+      });
+      uploadedImageUrl = saved.url;
+    } catch (err) {
+      return c.json({ error: err.message || 'Category thumbnail upload failed' }, err.status || 400);
+    }
+  }
+
+  if (existing) {
+    // Optionally attach thumbnail if the existing category didn't have one
+    if (!existing.image && (uploadedImageUrl || body.imageUrl)) {
+      const updated = { ...existing, image: uploadedImageUrl || body.imageUrl };
+      db.categories = db.categories.map((cat) => (cat.id === existing.id ? updated : cat));
+      await upsertEntityDoc('categories', updated);
+      addAudit(`Updated missing thumbnail for category ${updated.name}`);
+      return c.json({ created: false, data: updated });
+    }
+    return c.json({ created: false, data: existing });
+  }
+
+  const displayName =
+    rawName ||
+    slug
+      .split('-')
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ');
+  const maxOrder = db.categories.reduce((m, cat) => Math.max(m, Number(cat.displayOrder) || 0), 0);
+  const newCat = {
+    id: `cat-${slug}`,
+    name: displayName,
+    slug,
+    description:
+      String(body.description || '').trim() ||
+      `Curated ${displayName} A4 matte-black framed posters for modern rooms and desks.`,
+    image: uploadedImageUrl || String(body.imageUrl || '').trim() || '/images/cat_motivation.jpg',
+    banner: String(body.banner || '').trim() || '/images/banner1.webp',
+    parentId: body.parentId || null,
+    status: body.status === 'Draft' ? 'Draft' : 'Published',
+    displayOrder: maxOrder + 1,
+    featured: Boolean(body.featured),
+    seoTitle: String(body.seoTitle || '').trim() || `${displayName} Posters & Frames — Hangify`,
+    seoDescription:
+      String(body.seoDescription || '').trim() ||
+      `Shop ${displayName} A4 matte-black framed wall posters at Hangify.`,
+    createdByPipeline: true,
+    createdAt: new Date().toISOString().slice(0, 10),
+  };
+
+  db.categories.push(newCat);
+  await upsertEntityDoc('categories', newCat);
+  addAudit(`AI pipeline created category "${newCat.name}" (${newCat.slug})`);
+  return c.json({ created: true, data: newCat }, 201);
 });
 
 // Quick check to prevent duplicate slugs or titles before generation
