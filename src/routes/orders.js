@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { addAudit, getDb, reloadEntity, upsertEntityDoc } from '../db.js';
+import { addAudit, getDb, reloadEntity, reloadSettings, upsertEntityDoc } from '../db.js';
 import { requireAdmin } from '../auth.js';
 
 const ordersRoute = new Hono();
@@ -66,8 +66,7 @@ ordersRoute.get('/:id', requireAdmin, async (c) => {
 });
 
 ordersRoute.post('/', async (c) => {
-  await reloadEntity('orders');
-  await reloadEntity('customers');
+  await Promise.all([reloadEntity('orders'), reloadEntity('customers'), reloadSettings()]);
   const db = getDb();
   const body = await c.req.json();
   const items = Array.isArray(body.items) ? body.items : [];
@@ -174,9 +173,15 @@ ordersRoute.post('/', async (c) => {
     couponDiscount = Math.max(0, Number(body.couponDiscount || 0));
   }
 
-  const shippingCharge = subtotal > FREE_DELIVERY_THRESHOLD || couponFreeShipping ? 0 : FLAT_SHIPPING;
+  const freeThreshold = Number(db.settings?.shipping?.freeShippingThreshold ?? FREE_DELIVERY_THRESHOLD);
+  const stdShipping = Number(db.settings?.shipping?.standardCharge ?? FLAT_SHIPPING);
+  const codEnabled = db.settings?.payments?.codEnabled !== false;
   const method = body.paymentMethod || 'COD';
-  const codCharge = method === 'COD' ? Number(db.settings?.payments?.codCharge || 49) : 0;
+  if (method === 'COD' && !codEnabled) {
+    return c.json({ error: 'Cash on Delivery is currently disabled.' }, 400);
+  }
+  const shippingCharge = subtotal > freeThreshold || couponFreeShipping ? 0 : stdShipping;
+  const codCharge = method === 'COD' ? Number(db.settings?.payments?.codCharge ?? 49) : 0;
   const taxable = Math.max(0, subtotal - couponDiscount);
   const taxAmount = Math.round(taxable * 0.12);
   const finalAmount = taxable + shippingCharge + codCharge;

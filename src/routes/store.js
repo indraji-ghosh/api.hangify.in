@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { addAudit, deleteEntityDoc, getDb, reloadEntity, saveDb, upsertEntityDoc } from '../db.js';
+import { addAudit, deleteEntityDoc, getDb, reloadEntity, reloadSettings, saveSettingsDoc, saveDb, upsertEntityDoc } from '../db.js';
 import { requireAdmin } from '../auth.js';
 
 export const customersRoute = new Hono();
@@ -181,16 +181,23 @@ shippingRoute.get('/summary', (c) => {
 
 export const settingsRoute = new Hono();
 
-settingsRoute.get('/', (c) => {
+settingsRoute.get('/', async (c) => {
+  await reloadSettings();
   const db = getDb();
   return c.json({ data: db.settings });
 });
 
 settingsRoute.patch('/', async (c) => {
+  await reloadSettings();
   const db = getDb();
   const patch = await c.req.json();
-  db.settings = { ...db.settings, ...patch };
-  saveDb();
+  db.settings = {
+    ...db.settings,
+    ...patch,
+    payments: patch.payments ? { ...db.settings.payments, ...patch.payments } : db.settings.payments,
+    shipping: patch.shipping ? { ...db.settings.shipping, ...patch.shipping } : db.settings.shipping,
+  };
+  await saveSettingsDoc(db.settings);
   addAudit('Updated store settings');
   return c.json({ data: db.settings });
 });

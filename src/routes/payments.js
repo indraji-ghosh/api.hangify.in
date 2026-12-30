@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { Hono } from 'hono';
-import { addAudit, getCollection, getDb, reloadEntity, upsertEntityDoc } from '../db.js';
+import { addAudit, getCollection, getDb, reloadEntity, reloadSettings, upsertEntityDoc } from '../db.js';
 
 const paymentsRoute = new Hono();
 
@@ -67,7 +67,9 @@ function computeOrderAmounts(db, rawItems, promoCode = '') {
     }
   }
 
-  const shippingCharge = subtotal > FREE_DELIVERY_THRESHOLD || couponFreeShipping ? 0 : FLAT_SHIPPING_INR;
+  const freeThreshold = Number(db.settings?.shipping?.freeShippingThreshold ?? FREE_DELIVERY_THRESHOLD);
+  const stdShipping = Number(db.settings?.shipping?.standardCharge ?? FLAT_SHIPPING_INR);
+  const shippingCharge = subtotal > freeThreshold || couponFreeShipping ? 0 : stdShipping;
   const taxable = Math.max(0, subtotal - couponDiscount);
   const taxAmount = Math.round(taxable * 0.12);
   const finalAmount = taxable + shippingCharge;
@@ -100,6 +102,7 @@ paymentsRoute.post('/razorpay/create-order', async (c) => {
     return c.json({ error: 'Razorpay API keys are not configured on the server.' }, 503);
   }
 
+  await reloadSettings();
   const db = getDb();
   const body = await c.req.json();
   const rawItems = Array.isArray(body.items) ? body.items : [];
@@ -193,6 +196,7 @@ paymentsRoute.post('/razorpay/verify', async (c) => {
 
   await reloadEntity('orders');
   await reloadEntity('customers');
+  await reloadSettings();
   const db = getDb();
 
   // Idempotency: return existing order if already recorded

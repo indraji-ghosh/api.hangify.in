@@ -182,6 +182,21 @@ export async function reloadEntity(entityKey) {
   cache[entityKey] = docs.map((d) => d.payload).filter(Boolean);
 }
 
+export async function reloadSettings() {
+  if (!collection || !cache) return;
+  const doc = await collection.findOne({ _id: 'settings:default' });
+  if (doc?.payload) cache.settings = doc.payload;
+}
+
+export async function saveSettingsDoc(settings) {
+  if (!collection) return;
+  await collection.replaceOne(
+    { _id: 'settings:default' },
+    { _id: 'settings:default', entity: 'settings', payload: settings, updatedAt: new Date().toISOString() },
+    { upsert: true }
+  );
+}
+
 export function getDbStatus() {
   return dbStatus;
 }

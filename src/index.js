@@ -5,7 +5,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { serve } from '@hono/node-server';
-import { getDbStatus, initDb } from './db.js';
+import { getDbStatus, initDb, getDb, reloadSettings } from './db.js';
 import { ensureAdminAccount, requireAdmin } from './auth.js';
 import authRoute from './routes/auth.js';
 import ordersRoute from './routes/orders.js';
@@ -93,6 +93,23 @@ app.get('/api/health', (c) =>
     timestamp: new Date().toISOString(),
   })
 );
+
+// Public checkout configuration (no secrets) so storefront mirrors Admin Settings live
+app.get('/api/store-config', async (c) => {
+  await reloadSettings();
+  const db = getDb();
+  const ship = db.settings?.shipping || {};
+  const pay = db.settings?.payments || {};
+  return c.json({
+    data: {
+      freeShippingThreshold: Number(ship.freeShippingThreshold ?? 799),
+      standardCharge: Number(ship.standardCharge ?? 79),
+      codCharge: Number(pay.codCharge ?? 49),
+      codEnabled: pay.codEnabled !== false,
+      razorpayEnabled: pay.razorpayEnabled !== false,
+    },
+  });
+});
 
 app.route('/api/auth', authRoute);
 app.route('/api/products', productsRoute);
